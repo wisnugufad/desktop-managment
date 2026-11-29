@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.quasar/
+vault-data/
+.vault-bootstrap.json
+*.log
+.DS_Store
+TASK.md

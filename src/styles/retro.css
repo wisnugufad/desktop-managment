@@ -1,0 +1,240 @@
+:root {
+  --retro-brown: #6A453B;
+  --retro-brown-dark: #3B231C;
+  --retro-camel: #CEAA7A;
+  --retro-parchment: #E9E2CE;
+  --retro-parchment-light: #F2ECE0;
+  --retro-parchment-deep: #DFD5BC;
+  --retro-steel: #7399BD;
+  --retro-navy: #1C477F;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  width: 100vw;
+  height: 100vh;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background-color: var(--retro-parchment);
+  color: var(--retro-brown-dark);
+  font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+code,
+pre,
+.mono-text {
+  font-family: 'JetBrains Mono', monospace;
+}
+
+/* Fullscreen 3-panel spatial container */
+.spatial-workspace {
+  width: 100vw;
+  height: 100vh;
+  padding: 20px 24px;
+  background: radial-gradient(circle at 50% 30%, #EFE9D8 0%, #E5DEC9 100%);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.spatial-grid {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.left-spatial-column {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 0;
+  height: 100%;
+}
+
+.left-spatial-column .col-grow {
+  flex: 1;
+  min-height: 0;
+}
+
+/* Retro Cel-Shaded Card Panel */
+.retro-panel-card {
+  background-color: var(--retro-parchment-light);
+  border: 2.5px solid var(--retro-brown-dark);
+  border-radius: 18px;
+  box-shadow: -7px 8px 0px var(--retro-brown);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 18px 20px;
+  position: relative;
+  overflow: hidden;
+}
+
+.retro-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+  flex-shrink: 0;
+}
+
+.retro-panel-title {
+  font-size: 1.55rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--retro-brown-dark);
+  margin: 0;
+  line-height: 1.15;
+}
+
+/* Retro Action Buttons */
+.retro-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background-color: var(--retro-parchment-light);
+  color: var(--retro-brown-dark);
+  border: 2px solid var(--retro-brown-dark);
+  border-radius: 10px;
+  padding: 6px 14px;
+  font-size: 0.86rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 2px 0 var(--retro-brown);
+  transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.15s ease;
+  user-select: none;
+  white-space: nowrap;
+}
+
+.retro-btn:hover {
+  background-color: var(--retro-camel);
+  color: #2B1B15;
+  transform: translateY(-1px);
+  box-shadow: 0 3px 0 var(--retro-brown-dark);
+}
+
+.retro-btn:active {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 var(--retro-brown-dark);
+}
+
+.retro-btn-navy {
+  background-color: var(--retro-navy);
+  color: #F6F2E6;
+}
+
+.retro-btn-navy:hover {
+  background-color: #235799;
+  color: #FFFFFF;
+}
+
+.retro-btn-steel {
+  background-color: var(--retro-steel);
+  color: #1F140E;
+}
+
+.retro-btn-danger {
+  background-color: #F4EAE4;
+  color: #8A3324;
+  border-color: #8A3324;
+  box-shadow: 0 2px 0 #8A3324;
+}
+
+.retro-btn-danger:hover {
+  background-color: #8A3324;
+  color: #F6F2E6;
+}
+
+/* Inner Sub-board Surface */
+.retro-inner-board {
+  flex: 1;
+  min-height: 0;
+  background-color: var(--retro-parchment-deep);
+  border: 2px solid var(--retro-brown);
+  border-radius: 12px;
+  padding: 16px;
+  overflow-y: auto;
+}
+
+/* Custom thin retro scrollbar */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(106, 69, 59, 0.1);
+  border-radius: 6px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--retro-brown);
+  border-radius: 6px;
+}
+
+/* Retro Modal Dialog Styling */
+.retro-modal-card {
+  background-color: var(--retro-parchment-light) !important;
+  border: 3px solid var(--retro-brown-dark) !important;
+  border-radius: 18px !important;
+  box-shadow: -8px 9px 0px var(--retro-brown) !important;
+  color: var(--retro-brown-dark);
+  padding: 20px 22px;
+  width: 100%;
+}
+
+.retro-input-box {
+  width: 100%;
+  background-color: var(--retro-parchment);
+  border: 2px solid var(--retro-brown-dark);
+  border-radius: 9px;
+  padding: 8px 12px;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--retro-brown-dark);
+  outline: none;
+  font-family: inherit;
+}
+
+.retro-input-box:focus {
+  border-color: var(--retro-navy);
+  box-shadow: 0 0 0 2px rgba(28, 71, 127, 0.2);
+}
+
+.retro-field-label {
+  display: block;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--retro-brown-dark);
+  margin-bottom: 5px;
+}
+
+@media (max-width: 1120px) {
+  html,
+  body,
+  #app,
+  .spatial-workspace {
+    height: auto;
+    min-height: 100vh;
+    overflow-y: auto;
+  }
+
+  .spatial-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .retro-panel-card {
+    min-height: 580px;
+  }
+}
