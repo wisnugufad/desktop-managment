@@ -1,6 +1,6 @@
 {
   "name": "desktop-management",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Spatial Retro Desktop Management Workspace (Room Wall, Calendar, Bookshelf) with Hybrid SQLite3 + Markdown Vault Storage",
   "author": {
     "name": "wisnugufad",
@@ -52,9 +52,20 @@
       "icon": "assets/icon.ico",
       "signAndEditExecutable": false,
       "target": [
-        "zip",
-        "dir"
+        "nsis",
+        "portable",
+        "zip"
       ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "deleteAppDataOnUninstall": true,
+      "uninstallerIcon": "assets/icon.ico",
+      "shortcutName": "Desktop Management"
     },
     "mac": {
       "icon": "assets/icon.png",
