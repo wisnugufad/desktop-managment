@@ -78,6 +78,75 @@
       </div>
     </div>
 
+    <!-- Bottom Section: Today's / Active Date Agenda Tray -->
+    <div class="today-agenda-tray">
+      <div class="today-agenda-header">
+        <div class="row items-center q-gutter-xs">
+          <span class="today-indicator-dot" />
+          <span class="today-agenda-title">
+            {{ isViewingRealToday ? "Today's Agenda" : 'Agenda' }}
+          </span>
+          <span class="today-date-badge">
+            {{ formattedHighlightedDate }}
+          </span>
+          <button
+            v-if="!isViewingRealToday"
+            type="button"
+            class="jump-today-chip"
+            title="Jump back to Today"
+            @click="jumpToRealToday"
+          >
+            Jump to Today
+          </button>
+        </div>
+
+        <button
+          type="button"
+          class="retro-btn"
+          style="padding: 3px 10px; font-size: 0.76rem"
+          @click="openDateModal(highlightedDateStr)"
+        >
+          + Add Agenda
+        </button>
+      </div>
+
+      <div v-if="agendasForHighlightedDate.length === 0" class="today-empty-box">
+        <span>No agenda scheduled for {{ formattedHighlightedDate }}.</span>
+      </div>
+
+      <div v-else class="today-agenda-list">
+        <div
+          v-for="ev in agendasForHighlightedDate"
+          :key="ev.id"
+          class="today-agenda-item"
+          @click="openDateModal(highlightedDateStr, ev)"
+        >
+          <span
+            class="today-time-pill mono-text"
+            :style="{
+              backgroundColor: ev.color || '#1C477F',
+              color: getAutoContrastText(ev.color || '#1C477F')
+            }"
+          >
+            {{ ev.time }}
+          </span>
+
+          <div class="col" style="min-width: 0">
+            <div class="today-event-name">{{ ev.title }}</div>
+            <div
+              v-if="getLinkedBookTitle(ev.linked_book_id)"
+              class="today-linked-book"
+            >
+              <q-icon name="menu_book" size="12px" />
+              <span>{{ getLinkedBookTitle(ev.linked_book_id) }}</span>
+            </div>
+          </div>
+
+          <q-icon name="edit" size="15px" class="today-edit-icon" />
+        </div>
+      </div>
+    </div>
+
     <!-- Manage Date Agenda Modal (Matches Concept CRUD Image Center Modal) -->
     <q-dialog v-model="modalOpen">
       <div class="retro-modal-card" style="max-width: 460px">
@@ -241,13 +310,24 @@ import ColorSwatchesPicker from './ColorSwatchesPicker.vue'
 
 const store = useWorkspaceStore()
 
-// Default to November 2026 to match concept mockup & current metadata
-const currentYear = ref(2026)
-const currentMonth = ref(10) // 0-indexed: 10 = November
-const highlightedDateStr = ref('2026-11-18')
+function getRealTodayStr() {
+  const now = new Date()
+  const y = now.getFullYear()
+  const m = String(now.getMonth() + 1).padStart(2, '0')
+  const d = String(now.getDate()).padStart(2, '0')
+  return `${y}-${m}-${d}`
+}
+
+const realTodayStr = getRealTodayStr()
+const nowInit = new Date()
+
+// Default to current real month & today's date
+const currentYear = ref(nowInit.getFullYear())
+const currentMonth = ref(nowInit.getMonth())
+const highlightedDateStr = ref(realTodayStr)
 
 const modalOpen = ref(false)
-const selectedDateStr = ref('2026-11-18')
+const selectedDateStr = ref(realTodayStr)
 
 const form = ref({
   id: null,
@@ -255,7 +335,7 @@ const form = ref({
   time: '10:00 AM',
   category: 'Meeting',
   color: '#1C477F',
-  linked_book_id: 'book-alpha',
+  linked_book_id: null,
   notes: ''
 })
 
@@ -344,6 +424,36 @@ const eventsForSelectedDate = computed(() =>
   store.agendas.filter((a) => a.date === selectedDateStr.value)
 )
 
+const agendasForHighlightedDate = computed(() =>
+  store.agendas.filter((a) => a.date === highlightedDateStr.value)
+)
+
+const isViewingRealToday = computed(() => highlightedDateStr.value === realTodayStr)
+
+const formattedHighlightedDate = computed(() => {
+  if (!highlightedDateStr.value) return ''
+  const [y, m, d] = highlightedDateStr.value.split('-').map(Number)
+  const dt = new Date(y, m - 1, d)
+  return dt.toLocaleDateString('en-US', {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric'
+  })
+})
+
+function jumpToRealToday() {
+  const now = new Date()
+  currentYear.value = now.getFullYear()
+  currentMonth.value = now.getMonth()
+  highlightedDateStr.value = getRealTodayStr()
+}
+
+function getLinkedBookTitle(bookId) {
+  if (!bookId) return null
+  const b = store.projectBooks.find((x) => x.id === bookId)
+  return b ? b.title : null
+}
+
 const formattedSelectedDate = computed(() => {
   if (!selectedDateStr.value) return ''
   const [y, m, d] = selectedDateStr.value.split('-').map(Number)
@@ -362,7 +472,7 @@ function resetAgendaForm() {
     time: '10:00 AM',
     category: 'Meeting',
     color: '#1C477F',
-    linked_book_id: store.projectBooks[0]?.id || null,
+    linked_book_id: null,
     notes: ''
   }
 }
@@ -542,6 +652,142 @@ async function handleDeleteAgenda(id) {
   box-shadow: 1px 1.5px 0 #6A453B;
   word-break: break-word;
   text-align: left;
+}
+
+/* Bottom Today's Agenda Tray */
+.today-agenda-tray {
+  margin-top: 12px;
+  background-color: #DFD5BC;
+  border: 2.3px solid #3B231C;
+  border-radius: 12px;
+  padding: 10px 12px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 175px;
+}
+
+.today-agenda-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.today-indicator-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background-color: #1C477F;
+  border: 1.5px solid #3B231C;
+  display: inline-block;
+}
+
+.today-agenda-title {
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: #3B231C;
+}
+
+.today-date-badge {
+  background-color: #CEAA7A;
+  color: #2B1810;
+  border: 1.5px solid #3B231C;
+  border-radius: 6px;
+  padding: 1px 7px;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.jump-today-chip {
+  background-color: #7399BD;
+  color: #1F140E;
+  border: 1.5px solid #3B231C;
+  border-radius: 6px;
+  padding: 1px 7px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.jump-today-chip:hover {
+  background-color: #1C477F;
+  color: #F6F2E6;
+}
+
+.today-empty-box {
+  background-color: #EFE9D8;
+  border: 1.5px dashed #6A453B;
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #6A453B;
+  text-align: center;
+}
+
+.today-agenda-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.today-agenda-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background-color: #F2ECE0;
+  border: 1.8px solid #3B231C;
+  border-radius: 8px;
+  padding: 6px 10px;
+  box-shadow: -2px 2.5px 0 #6A453B;
+  cursor: pointer;
+  transition: transform 0.1s ease, background-color 0.12s ease;
+}
+
+.today-agenda-item:hover {
+  background-color: #E9E2CE;
+  transform: translateY(-1px);
+}
+
+.today-time-pill {
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: 6px;
+  border: 1.5px solid #3B231C;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.today-event-name {
+  font-size: 0.84rem;
+  font-weight: 800;
+  color: #2B1810;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.today-linked-book {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #6A453B;
+}
+
+.today-edit-icon {
+  color: #6A453B;
+  opacity: 0.65;
+}
+
+.today-agenda-item:hover .today-edit-icon {
+  opacity: 1;
 }
 
 .retro-modal-inner {

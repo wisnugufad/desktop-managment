@@ -1,9 +1,19 @@
+import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { HybridVaultEngine, pickNativeFolderDialog, getDefaultStorageRoot } from './vaultEngine.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const workspaceRoot = path.resolve(__dirname, '..')
+
+const MIME_MAP = {
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.png': 'image/png',
+  '.gif': 'image/gif',
+  '.webp': 'image/webp',
+  '.svg': 'image/svg+xml'
+}
 
 function readJsonBody(req) {
   return new Promise((resolve, reject) => {
@@ -51,6 +61,34 @@ export function hybridVaultVitePlugin() {
 
       try {
         const vault = getEngine()
+
+        if (method === 'GET' && route === '/api/vault/asset') {
+          const rawPath = urlObj.searchParams.get('path') || ''
+          const bookSlug = urlObj.searchParams.get('book') || ''
+          const cleanRel = rawPath.replace(/^(\.\/|\.\.\/)+/, '').replace(/^\/+/, '')
+
+          // Candidate paths: inside active book folder, inside vault root, inside workspace root, or inside workspace assets/
+          const candidates = [
+            bookSlug ? path.join(vault.storageRoot, 'notes', bookSlug, cleanRel) : null,
+            path.join(vault.storageRoot, cleanRel),
+            path.join(workspaceRoot, cleanRel),
+            cleanRel.startsWith('images/')
+              ? path.join(workspaceRoot, 'assets', cleanRel.slice('images/'.length))
+              : null,
+            path.join(workspaceRoot, 'assets', path.basename(cleanRel))
+          ].filter(Boolean)
+
+          for (const candidate of candidates) {
+            if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
+              const ext = path.extname(candidate).toLowerCase()
+              res.statusCode = 200
+              res.setHeader('Content-Type', MIME_MAP[ext] || 'application/octet-stream')
+              res.setHeader('Cache-Control', 'no-cache')
+              return fs.createReadStream(candidate).pipe(res)
+            }
+          }
+          return sendJson(res, 404, { error: `Image not found: ${rawPath}` })
+        }
 
         if (method === 'GET' && route === '/api/vault/state') {
           return sendJson(res, 200, vault.getFullState())

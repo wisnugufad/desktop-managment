@@ -65,7 +65,9 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .digital-clock-card {
-  flex-shrink: 0;
+  flex: 0 0 auto;
+  height: auto;
+  min-height: 0 !important;
   padding: 12px 16px;
 }
 

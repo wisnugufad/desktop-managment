@@ -18,9 +18,10 @@ Instead of nested menus and complex folder trees, your workspace is modeled afte
 2. **Left Panel — Room Wall (`WallBoardPanel`):**
    - A corkboard-inspired wall for your daily **Sticky Notes & Checklists**.
    - Supports interactive task checkboxes, category tags (`Design`, `Dev`, `Urgent`, `Personal`, etc.), relational linking to specific Project Books, and custom color themes with automatic text contrast.
-3. **Center Panel — Monthly Calendar (`AgendaCalendarPanel`):**
+3. **Center Panel — Monthly Calendar & Today's Agenda Tray (`AgendaCalendarPanel`):**
    - A clean monthly calendar grid (`< Month Year >`) displaying color-coded **Meeting & Agenda Pills**.
-   - Click any date or event badge to manage schedules, set times, and link meetings directly to a Project Book in your bookshelf.
+   - Includes a dedicated **Today's Agenda Tray** directly below the calendar grid showing the active day's schedule, times, linked project books, a quick `Jump to Today` action, and `+ Add Agenda` button.
+   - Click any date or event badge to manage schedules, set times, and optionally link meetings to a Project Book (defaults to `— None —`).
 4. **Right Panel — Dynamic Project Bookshelf (`ProjectBookshelfPanel`):**
    - A 3-tier wooden bookcase where **every project is represented as a 100% upright vertical book spine**.
    - **Responsive Shelf Capacity (`ResizeObserver`):** Automatically calculates how many books fit side-by-side based on your current screen/window width (`vwidth`) before wrapping books to the lower shelf.
@@ -41,6 +42,9 @@ Instead of nested menus and complex folder trees, your workspace is modeled afte
   - Every Sticky Note, Calendar Agenda, and Project Book includes **5 default preset swatches** plus a **Custom HEX Color Picker (`q-color`)** powered by an automatic **YIQ Luminance Auto-Contrast Engine** so text is always crisp and readable regardless of your background color choice.
 - **Drag & Drop Bookshelf Reordering:**
   - Drag and drop project books directly on the shelf to prioritize or group projects, persisted immediately to SQLite3.
+- **Full-Feature Markdown (`.md`) & Official Mermaid.js Diagram Engine:**
+  - Powered by **Marked (GitHub Flavored Markdown)** and the official **Mermaid.js** library (lazy-loaded on demand with Coolors Palette 144 theming).
+  - Supports **100% native `.md` preview fidelity**: Mermaid diagrams (`flowchart`, `sequenceDiagram`, `classDiagram`, `stateDiagram-v2`, `erDiagram`, `gantt`, `mindmap`), GFM & HTML tables, relative & external images (`![alt](path)` and `<img>`), interactive checklists, code blocks, blockquotes, and inline formatting.
 
 ---
 
@@ -72,9 +76,10 @@ Clicking any book spine on the Bookshelf transitions the workspace into the **Pr
 - **Left Sidebar — Pages (`.md`) & Linked References (SQLite Index):**
   - **Pages (`.md`):** Browse, create (`+ Add Page`), rename (`✏️`), or delete (`🗑️`) individual Markdown files inside the project book (e.g., `01-architecture.md`, `02-api-spec.md`, `03-meeting-notes.md`).
   - **Linked References (SQLite Index):** Automatically displays all **Sticky Notes** and **Calendar Agendas** linked to this Project Book via SQLite foreign references.
-- **Right Main Area — Markdown Reader & Split Editor:**
-  - **Formatting Toolbar:** Quick actions for `Bold (B)`, `Italic (I)`, `Heading (H)`, `Checklist`, `Code (<>)`, `Link to To-Do/Agenda` (relational linker modal), view mode toggle (`Rendered View` / `Edit Raw .md`), and `Save .md`.
-  - **Interactive Checklist & Code Blocks:** Check/uncheck Markdown task items (`- [x]`) directly in the reader view, automatically writing changes back to the physical `.md` file on disk and updating the SHA-256 checksum in SQLite3.
+- **Right Main Area — Full GFM Markdown Reader, Official Mermaid Renderer & Split Editor:**
+  - **Formatting Toolbar:** Quick actions for `Bold (B)`, `Italic (I)`, `Heading (H)`, `Checklist`, `Code (<>)`, `Image (🖼️)`, `Table (⊞)`, `Mermaid (⬡)`, `Link to To-Do/Agenda` (relational linker modal), view mode toggle (`Full Rendered View` / `Edit Raw .md`), and `Save .md`.
+  - **100% Native Markdown & Mermaid.js Fidelity:** Renders GitHub Flavored Markdown tables, HTML `<table>` / `<img>` tags, local vault images (`/api/vault/asset`), and official **Mermaid.js** diagrams (` ```mermaid `) identically to VS Code and GitHub `.md` previews.
+  - **Interactive Checklists:** Check/uncheck Markdown task items (`- [x]`) directly inside the rendered preview, automatically saving changes back to the physical `.md` file on disk and updating the SHA-256 checksum in SQLite3.
 
 ---
 
@@ -83,6 +88,9 @@ Clicking any book spine on the Bookshelf transitions the workspace into the **Pr
 ### Built With
 - **Languages:** JavaScript (ES Modules, Node.js 22+), HTML5, CSS3 / SASS, SQL, Markdown
 - **Frontend Framework:** [Vue 3](https://vuejs.org/) (`<script setup>` Composition API) + [Quasar Framework v2](https://quasar.dev/)
+- **Markdown & Diagram Rendering Engine:**
+  - [Marked](https://marked.js.org/) — Full **GitHub Flavored Markdown (GFM)** parser & compiler (tables, task lists, blockquotes, code blocks, raw HTML, and relative vault image resolution).
+  - [Mermaid.js](https://mermaid.js.org/) (`mermaid`) — Official **Dagre-based diagram & flowchart rendering engine** (lazy-loaded on demand and styled with Coolors Palette 144) for 1:1 visual parity with GitHub and IDE Markdown previews.
 - **State Management:** [Pinia](https://pinia.vuejs.org/) (`useWorkspaceStore`)
 - **Build Tool & Dev Server:** [Vite 5](https://vitejs.dev/) with custom middleware API plugin (`hybridVaultVitePlugin`)
 - **Desktop Runtime Wrapper:** Cross-platform WebView / Electron (`electron/main.cjs`) & Tauri-compatible architecture for **Linux** (`.AppImage` / `.deb`), **Windows** (`.exe` / `.msi`), and **macOS** (`.dmg` / `.app`)

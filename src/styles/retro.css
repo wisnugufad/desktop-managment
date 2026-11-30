@@ -234,7 +234,16 @@ pre,
     grid-template-columns: 1fr;
   }
 
+  .left-spatial-column {
+    height: auto;
+  }
+
   .retro-panel-card {
     min-height: 580px;
+  }
+
+  .retro-panel-card.digital-clock-card {
+    min-height: 0;
+    height: auto;
   }
 }

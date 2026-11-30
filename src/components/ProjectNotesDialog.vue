@@ -171,7 +171,7 @@
         </div>
       </aside>
 
-      <!-- Right Main Markdown Editor & Reader -->
+      <!-- Right Main Markdown Editor & Full GFM + Mermaid Preview -->
       <main class="book-right-editor-card">
         <!-- Formatting Toolbar -->
         <div class="editor-toolbar">
@@ -191,16 +191,25 @@
             <button type="button" class="toolbar-chip-btn" @click="insertMarkdown('\n```python\nprint(&quot;Hello Vault&quot;)\n```\n')">
               Code (&lt;&gt;)
             </button>
+            <button type="button" class="toolbar-chip-btn" @click="insertMarkdown('\n![Concept Image](./assets/concept-mockup.jpg)\n')">
+              Image (🖼️)
+            </button>
+            <button type="button" class="toolbar-chip-btn" @click="insertMarkdown('\n| Column 1 | Column 2 |\n| :--- | :--- |\n| Value A | Value B |\n')">
+              Table (⊞)
+            </button>
+            <button type="button" class="toolbar-chip-btn" @click="insertMarkdown('\n```mermaid\nflowchart LR\n    UI[&quot;Vue 3 + Quasar UI&quot;] --&gt; API[&quot;Local Vault Engine&quot;]\n    API --&gt; DB[(&quot;SQLite3 (app.db)&quot;)]\n    API --&gt; MD[&quot;Local Markdown Vault&quot;]\n    DB -. &quot;Relative Path&quot; .-&gt; MD\n```\n')">
+              Mermaid (⬡)
+            </button>
             <button type="button" class="toolbar-chip-btn" @click="linkModalOpen = true">
               Link to To-Do/Agenda
             </button>
             <button
               type="button"
               class="toolbar-chip-btn"
-              :class="{ 'active-mode': viewMode === 'split' }"
+              :class="{ 'active-mode': viewMode === 'edit' }"
               @click="toggleViewMode"
             >
-              {{ viewMode === 'preview' ? 'Edit Raw .md' : 'Rendered View' }}
+              {{ viewMode === 'preview' ? 'Edit Raw .md' : 'Full Rendered View' }}
             </button>
           </div>
 
@@ -220,7 +229,7 @@
 
         <!-- Parchment Document Sheet -->
         <div class="markdown-document-sheet">
-          <!-- Split or Raw Edit Mode -->
+          <!-- Split Edit + Live Preview Mode -->
           <div v-if="viewMode === 'edit'" class="editor-split-container">
             <textarea
               ref="textareaRef"
@@ -229,53 +238,22 @@
               placeholder="Write your Markdown notes here..."
               @keydown.ctrl.s.prevent="saveCurrentPage"
             />
-            <div class="rendered-markdown-pane">
-              <div
-                v-for="(block, idx) in parsedBlocks"
-                :key="idx"
-              >
-                <h1 v-if="block.type === 'h1'" class="md-h1">{{ block.text }}</h1>
-                <h2 v-else-if="block.type === 'h2'" class="md-h2">{{ block.text }}</h2>
-                <blockquote v-else-if="block.type === 'quote'" class="md-quote">{{ block.text }}</blockquote>
-                <pre v-else-if="block.type === 'code'" class="md-code-block mono-text"><code>{{ block.text }}</code></pre>
-                <div
-                  v-else-if="block.type === 'check'"
-                  class="md-check-row"
-                  @click="toggleMarkdownCheckLine(block.lineIndex)"
-                >
-                  <span class="md-check-box" :class="{ checked: block.done }">
-                    <q-icon v-if="block.done" name="check" size="13px" />
-                  </span>
-                  <span class="md-check-text" :class="{ done: block.done }">{{ block.text }}</span>
-                </div>
-                <p v-else-if="block.type === 'p'" class="md-paragraph">{{ block.text }}</p>
-              </div>
-            </div>
+            <div
+              ref="splitPreviewContainerRef"
+              class="rendered-markdown-pane gfm-markdown-body"
+              @click="onPreviewClick"
+              v-html="renderedHtml"
+            />
           </div>
 
-          <!-- Clean Interactive Reader + Quick Edit Mode (Matches Concept Book Notes Image) -->
-          <div v-else class="rendered-markdown-full">
-            <div
-              v-for="(block, idx) in parsedBlocks"
-              :key="idx"
-            >
-              <h1 v-if="block.type === 'h1'" class="md-h1">{{ block.text }}</h1>
-              <h2 v-else-if="block.type === 'h2'" class="md-h2">{{ block.text }}</h2>
-              <blockquote v-else-if="block.type === 'quote'" class="md-quote">{{ block.text }}</blockquote>
-              <pre v-else-if="block.type === 'code'" class="md-code-block mono-text"><code>{{ block.text }}</code></pre>
-              <div
-                v-else-if="block.type === 'check'"
-                class="md-check-row"
-                @click="toggleMarkdownCheckLine(block.lineIndex)"
-              >
-                <span class="md-check-box" :class="{ checked: block.done }">
-                  <q-icon v-if="block.done" name="check" size="14px" />
-                </span>
-                <span class="md-check-text" :class="{ done: block.done }">{{ block.text }}</span>
-              </div>
-              <p v-else-if="block.type === 'p'" class="md-paragraph">{{ block.text }}</p>
-            </div>
-          </div>
+          <!-- Full View Markdown Preview (100% GFM + Official Mermaid.js) -->
+          <div
+            v-else
+            ref="fullPreviewContainerRef"
+            class="rendered-markdown-full gfm-markdown-body"
+            @click="onPreviewClick"
+            v-html="renderedHtml"
+          />
         </div>
       </main>
     </div>
@@ -379,7 +357,8 @@
 </template>
 
 <script setup>
-import { ref, computed, watch } from 'vue'
+import { ref, computed, watch, nextTick, onMounted } from 'vue'
+import { Marked } from 'marked'
 import { useWorkspaceStore } from '../stores/useWorkspaceStore.js'
 import { getAutoContrastText } from '../utils/palette.js'
 
@@ -389,6 +368,8 @@ const draftContent = ref('')
 const viewMode = ref('preview') // 'preview' | 'edit'
 const saveStatusText = ref('')
 const textareaRef = ref(null)
+const fullPreviewContainerRef = ref(null)
+const splitPreviewContainerRef = ref(null)
 
 const pageModalOpen = ref(false)
 const editingPageId = ref(null)
@@ -405,6 +386,226 @@ const activeFolderDisplay = computed(() => {
   return `${folder}/${store.activeBook.slug}/`
 })
 
+function resolveMarkdownImageUrl(src) {
+  if (!src) return ''
+  const trimmed = String(src).trim()
+  if (
+    trimmed.startsWith('http://') ||
+    trimmed.startsWith('https://') ||
+    trimmed.startsWith('data:') ||
+    trimmed.startsWith('blob:')
+  ) {
+    return trimmed
+  }
+  const bookSlug = store.activeBook?.slug || ''
+  return `/api/vault/asset?path=${encodeURIComponent(trimmed)}&book=${encodeURIComponent(bookSlug)}`
+}
+
+function escapeHtml(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+}
+
+/**
+ * Configure full GitHub Flavored Markdown (GFM) instance via official `marked`
+ * - Supports GFM tables, task lists, blockquotes, fenced code blocks, Mermaid blocks, relative images, raw HTML
+ */
+const markedInstance = new Marked({
+  gfm: true,
+  breaks: true
+})
+
+markedInstance.use({
+  renderer: {
+    code(token) {
+      const lang = (token.lang || '').trim().toLowerCase()
+      const rawCode = token.text || ''
+      if (lang === 'mermaid') {
+        const encoded = encodeURIComponent(rawCode)
+        return `<div class="mermaid-block-wrapper"><div class="mermaid-render-target" data-mermaid-code="${encoded}">Rendering Mermaid diagram...</div></div>`
+      }
+      return `<pre class="md-code-block mono-text"><code class="language-${escapeHtml(lang)}">${escapeHtml(rawCode)}</code></pre>`
+    },
+    image(token) {
+      const resolvedSrc = resolveMarkdownImageUrl(token.href)
+      const alt = escapeHtml(token.text || '')
+      const titleAttr = token.title ? ` title="${escapeHtml(token.title)}"` : ''
+      const captionHtml = alt ? `<figcaption class="md-image-caption">${alt}</figcaption>` : ''
+      return `<figure class="md-image-figure"><img src="${resolvedSrc}" alt="${alt}"${titleAttr} class="md-rendered-img" loading="lazy" />${captionHtml}</figure>`
+    }
+  }
+})
+
+/**
+ * Normalize raw markdown before passing to `marked`:
+ * 1. If a user pasted blank lines between Markdown pipe table rows (`| ... |\n\n| ... |`), collapse blank lines inside pipe tables so GFM table parser parses it as one unified table.
+ * 2. Rewrite relative `<img src="./...">` HTML tags so they resolve through `/api/vault/asset`.
+ */
+function preprocessMarkdown(rawMd) {
+  if (!rawMd) return ''
+  const lines = String(rawMd).split('\n')
+  const normalized = []
+
+  for (let i = 0; i < lines.length; i++) {
+    const curr = lines[i]
+    const prev = normalized[normalized.length - 1]
+    const next = lines[i + 1]
+    if (
+      curr.trim() === '' &&
+      prev &&
+      prev.trim().startsWith('|') &&
+      next &&
+      next.trim().startsWith('|')
+    ) {
+      continue
+    }
+    normalized.push(curr)
+  }
+
+  let joined = normalized.join('\n')
+
+  // Also fix common typo `<table >` at end of HTML table to `</table>`
+  joined = joined.replace(/(<\/tr>\s*)<table\s*>/gi, '$1</table>')
+
+  // Rewrite raw HTML <img src="..."> with local relative paths
+  joined = joined.replace(/<img([^>]*?)src=["']([^"']+)["']([^>]*)>/gi, (full, pre, srcVal, post) => {
+    const resolved = resolveMarkdownImageUrl(srcVal)
+    return `<img${pre}src="${resolved}" class="md-rendered-img"${post}>`
+  })
+
+  return joined
+}
+
+let checkboxCounter = 0
+
+const renderedHtml = computed(() => {
+  const prepped = preprocessMarkdown(draftContent.value)
+  let html = markedInstance.parse(prepped)
+
+  // Make GFM task list checkboxes interactive (remove `disabled=""` and attach data-check-idx)
+  checkboxCounter = 0
+  html = html.replace(/<input([^>]*?)type=["']checkbox["']([^>]*)>/gi, (match) => {
+    const isChecked = /checked/i.test(match)
+    const idx = checkboxCounter++
+    return `<input type="checkbox" class="md-interactive-checkbox" data-check-index="${idx}" ${isChecked ? 'checked' : ''} />`
+  })
+
+  return html
+})
+
+// Official Mermaid.js Lazy Loader & Renderer (100% identical to GitHub / VS Code .md preview)
+let mermaidApi = null
+let mermaidRenderSeq = 0
+
+async function getMermaidEngine() {
+  if (mermaidApi) return mermaidApi
+  const mod = await import('mermaid')
+  mermaidApi = mod.default || mod
+  mermaidApi.initialize({
+    startOnLoad: false,
+    securityLevel: 'loose',
+    theme: 'base',
+    fontFamily: '"DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+    flowchart: {
+      htmlLabels: true,
+      curve: 'basis',
+      padding: 16,
+      nodeSpacing: 45,
+      rankSpacing: 55
+    },
+    themeVariables: {
+      background: '#F5EFE2',
+      primaryColor: '#E9E2CE',
+      primaryTextColor: '#2B1810',
+      primaryBorderColor: '#3B231C',
+      secondaryColor: '#CEAA7A',
+      secondaryTextColor: '#2B1810',
+      secondaryBorderColor: '#3B231C',
+      tertiaryColor: '#7399BD',
+      tertiaryTextColor: '#1F140E',
+      tertiaryBorderColor: '#3B231C',
+      lineColor: '#3B231C',
+      textColor: '#2B1810',
+      mainBkg: '#E9E2CE',
+      nodeBorder: '#3B231C',
+      clusterBkg: '#EFE9D8',
+      clusterBorder: '#6A453B',
+      edgeLabelBackground: '#F2ECE0'
+    }
+  })
+  return mermaidApi
+}
+
+async function renderAllMermaidBlocks() {
+  await nextTick()
+  const container =
+    viewMode.value === 'edit' ? splitPreviewContainerRef.value : fullPreviewContainerRef.value
+  if (!container) return
+
+  const targets = container.querySelectorAll('.mermaid-render-target')
+  if (!targets.length) return
+
+  try {
+    const mermaid = await getMermaidEngine()
+    for (const el of targets) {
+      const encoded = el.getAttribute('data-mermaid-code')
+      if (!encoded) continue
+      const code = decodeURIComponent(encoded).trim()
+      if (!code) continue
+
+      try {
+        mermaidRenderSeq += 1
+        const renderId = `mermaid-svg-${Date.now()}-${mermaidRenderSeq}`
+        const { svg } = await mermaid.render(renderId, code)
+        el.innerHTML = svg
+      } catch (diagramErr) {
+        el.innerHTML = `<pre class="md-mermaid-error mono-text">Mermaid Syntax Error:\n${escapeHtml(diagramErr.message || String(diagramErr))}\n\n${escapeHtml(code)}</pre>`
+      }
+    }
+  } catch (err) {
+    console.error('Mermaid load error:', err)
+  }
+}
+
+// Interactive checkbox click handler inside rendered Markdown preview
+async function onPreviewClick(event) {
+  const target = event.target
+  if (!target || !target.classList.contains('md-interactive-checkbox')) return
+
+  const checkIndex = Number(target.getAttribute('data-check-index'))
+  if (Number.isNaN(checkIndex)) return
+
+  let currentMatchIdx = 0
+  const lines = (draftContent.value || '').split('\n')
+  let inCode = false
+
+  for (let i = 0; i < lines.length; i++) {
+    const t = lines[i].trim()
+    if (t.startsWith('```')) {
+      inCode = !inCode
+      continue
+    }
+    if (inCode) continue
+
+    if (/^(\s*[-*+]\s+\[)[ xX](\]\s+.*)$/.test(lines[i])) {
+      if (currentMatchIdx === checkIndex) {
+        const isChecked = /^(\s*[-*+]\s+\[)[xX](\]\s+.*)$/.test(lines[i])
+        lines[i] = lines[i].replace(
+          /^(\s*[-*+]\s+\[)[ xX](\]\s+.*)$/,
+          `$1${isChecked ? ' ' : 'x'}$2`
+        )
+        draftContent.value = lines.join('\n')
+        await saveCurrentPage()
+        break
+      }
+      currentMatchIdx++
+    }
+  }
+}
+
 watch(
   currentPage,
   (page) => {
@@ -413,80 +614,24 @@ watch(
   { immediate: true }
 )
 
+watch(
+  [renderedHtml, viewMode],
+  () => {
+    renderAllMermaidBlocks()
+  },
+  { immediate: true }
+)
+
+onMounted(() => {
+  renderAllMermaidBlocks()
+})
+
 function selectPage(page) {
   store.activePageId = page.id
 }
 
 function toggleViewMode() {
   viewMode.value = viewMode.value === 'preview' ? 'edit' : 'preview'
-}
-
-// Parse Markdown into structured blocks so interactive checklists & code blocks match the concept image
-const parsedBlocks = computed(() => {
-  const lines = (draftContent.value || '').split('\n')
-  const blocks = []
-  let inCode = false
-  let codeLines = []
-
-  lines.forEach((line, idx) => {
-    if (line.trim().startsWith('```')) {
-      if (inCode) {
-        blocks.push({ type: 'code', text: codeLines.join('\n') })
-        codeLines = []
-        inCode = false
-      } else {
-        inCode = true
-      }
-      return
-    }
-
-    if (inCode) {
-      codeLines.push(line)
-      return
-    }
-
-    const trimmed = line.trim()
-    if (!trimmed) return
-
-    if (trimmed.startsWith('# ')) {
-      blocks.push({ type: 'h1', text: trimmed.slice(2).replace(/\*\*/g, '') })
-    } else if (trimmed.startsWith('## ')) {
-      blocks.push({ type: 'h2', text: trimmed.slice(3).replace(/\*\*/g, '') })
-    } else if (trimmed.startsWith('> ')) {
-      blocks.push({ type: 'quote', text: trimmed.slice(2).replace(/\*\*/g, '') })
-    } else if (/^-\s*\[([ xX])\]\s+/.test(trimmed)) {
-      const match = trimmed.match(/^-\s*\[([ xX])\]\s+(.*)$/)
-      blocks.push({
-        type: 'check',
-        done: match[1].toLowerCase() === 'x',
-        text: match[2].replace(/\*\*/g, ''),
-        lineIndex: idx
-      })
-    } else {
-      blocks.push({
-        type: 'p',
-        text: trimmed.replace(/\*\*/g, '')
-      })
-    }
-  })
-
-  if (inCode && codeLines.length > 0) {
-    blocks.push({ type: 'code', text: codeLines.join('\n') })
-  }
-
-  return blocks
-})
-
-async function toggleMarkdownCheckLine(lineIndex) {
-  const lines = (draftContent.value || '').split('\n')
-  const target = lines[lineIndex]
-  if (!target) return
-  if (/^(\s*-\s*\[)[ xX](\]\s+.*)$/.test(target)) {
-    const isChecked = /^(\s*-\s*\[)[xX](\]\s+.*)$/.test(target)
-    lines[lineIndex] = target.replace(/^(\s*-\s*\[)[ xX](\]\s+.*)$/, `$1${isChecked ? ' ' : 'x'}$2`)
-    draftContent.value = lines.join('\n')
-    await saveCurrentPage()
-  }
 }
 
 function insertMarkdown(snippet) {
@@ -879,84 +1024,250 @@ function formatShortDate(dateStr) {
   padding-right: 6px;
 }
 
-.md-h1 {
-  font-size: 1.75rem;
+.retro-modal-inner {
+  border: 2px solid #3B231C;
+  border-radius: 12px;
+  background-color: #EFE9D8;
+}
+
+/* ============================================================================
+   Full GitHub Flavored Markdown (GFM) & Official Mermaid.js Styling (Palette 144)
+   ============================================================================ */
+.gfm-markdown-body {
+  color: #2B1B15;
+  font-size: 0.96rem;
+  line-height: 1.6;
+  word-wrap: break-word;
+}
+
+.gfm-markdown-body :deep(h1) {
+  font-size: 1.8rem;
   font-weight: 900;
   color: #2B1810;
-  margin: 0 0 12px 0;
+  margin: 0 0 14px 0;
+  padding-bottom: 8px;
+  border-bottom: 2.2px solid rgba(106, 69, 59, 0.25);
   letter-spacing: -0.02em;
+  line-height: 1.25;
 }
 
-.md-h2 {
-  font-size: 1.2rem;
+.gfm-markdown-body :deep(h2) {
+  font-size: 1.32rem;
   font-weight: 800;
   color: #3B231C;
+  margin: 22px 0 10px 0;
+  padding-bottom: 5px;
+  border-bottom: 1.5px dashed rgba(106, 69, 59, 0.25);
+  line-height: 1.3;
+}
+
+.gfm-markdown-body :deep(h3) {
+  font-size: 1.1rem;
+  font-weight: 800;
+  color: #6A453B;
   margin: 18px 0 8px 0;
+  line-height: 1.35;
 }
 
-.md-paragraph {
+.gfm-markdown-body :deep(h4),
+.gfm-markdown-body :deep(h5),
+.gfm-markdown-body :deep(h6) {
   font-size: 0.98rem;
-  line-height: 1.55;
-  color: #2B1B15;
-  margin: 0 0 14px 0;
-  font-weight: 500;
+  font-weight: 800;
+  color: #3B231C;
+  margin: 14px 0 6px 0;
 }
 
-.md-quote {
+.gfm-markdown-body :deep(p) {
   margin: 0 0 14px 0;
-  padding: 10px 14px;
+}
+
+.gfm-markdown-body :deep(hr) {
+  border: none;
+  border-top: 2px dashed rgba(106, 69, 59, 0.35);
+  margin: 20px 0;
+}
+
+.gfm-markdown-body :deep(blockquote) {
+  margin: 0 0 14px 0;
+  padding: 10px 16px;
   background-color: #EAE2CE;
   border-left: 4px solid #1C477F;
   border-radius: 6px;
   font-weight: 600;
+  color: #2B1810;
 }
 
-.md-code-block {
+.gfm-markdown-body :deep(blockquote p:last-child) {
+  margin-bottom: 0;
+}
+
+.gfm-markdown-body :deep(ul),
+.gfm-markdown-body :deep(ol) {
+  margin: 0 0 14px 0;
+  padding-left: 24px;
+}
+
+.gfm-markdown-body :deep(li) {
+  margin-bottom: 6px;
+}
+
+.gfm-markdown-body :deep(li > p) {
+  margin-bottom: 4px;
+}
+
+.gfm-markdown-body :deep(.md-interactive-checkbox) {
+  width: 18px;
+  height: 18px;
+  accent-color: #1C477F;
+  cursor: pointer;
+  vertical-align: middle;
+  margin-right: 8px;
+}
+
+.gfm-markdown-body :deep(code) {
+  font-family: 'JetBrains Mono', monospace;
+  background-color: #DFD5BC;
+  color: #3B231C;
+  border: 1.3px solid #6A453B;
+  border-radius: 5px;
+  padding: 1px 6px;
+  font-size: 0.84em;
+  font-weight: 700;
+}
+
+.gfm-markdown-body :deep(pre.md-code-block) {
   background-color: #6A453B;
   color: #F6F2E6;
   border: 2.2px solid #2B1810;
   border-radius: 10px;
   padding: 14px 18px;
-  font-size: 0.92rem;
+  font-size: 0.88rem;
   margin: 14px 0 18px 0;
   overflow-x: auto;
+  box-shadow: -4px 4px 0 #3B231C;
 }
 
-.md-check-row {
+.gfm-markdown-body :deep(pre.md-code-block code) {
+  background: transparent;
+  color: inherit;
+  border: none;
+  padding: 0;
+  font-size: inherit;
+  font-weight: 500;
+}
+
+.gfm-markdown-body :deep(a) {
+  color: #1C477F;
+  font-weight: 800;
+  text-decoration: underline;
+}
+
+/* Images */
+.gfm-markdown-body :deep(.md-image-figure) {
+  margin: 16px 0 20px 0;
   display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 10px;
-  cursor: pointer;
-  user-select: none;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
 }
 
-.md-check-box {
-  width: 20px;
-  height: 20px;
-  border: 2px solid #2B1810;
-  border-radius: 5px;
-  background-color: #CEAA7A;
-  color: #2B1810;
-  display: inline-flex;
-  align-items: center;
+.gfm-markdown-body :deep(.md-rendered-img) {
+  max-width: 100%;
+  height: auto;
+  border: 2.5px solid #3B231C;
+  border-radius: 12px;
+  box-shadow: -5px 6px 0 #6A453B;
+  background-color: #EAE2CE;
+}
+
+.gfm-markdown-body :deep(.md-image-caption) {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #6A453B;
+}
+
+/* GFM & HTML Tables */
+.gfm-markdown-body :deep(table) {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  margin: 16px 0 22px 0;
+  border: 2.3px solid #3B231C;
+  border-radius: 10px;
+  box-shadow: -4px 5px 0 #6A453B;
+  overflow: hidden;
+  font-size: 0.88rem;
+  background-color: #F2ECE0;
+}
+
+.gfm-markdown-body :deep(th) {
+  background-color: #1C477F;
+  color: #F6F2E6;
+  font-weight: 800;
+  text-align: left;
+  padding: 10px 14px;
+  border-bottom: 2.2px solid #3B231C;
+  border-right: 1.5px solid #3B231C;
+}
+
+.gfm-markdown-body :deep(th:last-child) {
+  border-right: none;
+}
+
+.gfm-markdown-body :deep(td) {
+  padding: 10px 14px;
+  border-bottom: 1.5px solid #6A453B;
+  border-right: 1.5px solid #6A453B;
+  vertical-align: top;
+  line-height: 1.5;
+  background-color: #F5EFE2;
+}
+
+.gfm-markdown-body :deep(tr:nth-child(even) td) {
+  background-color: #EAE2CE;
+}
+
+.gfm-markdown-body :deep(tr:last-child td) {
+  border-bottom: none;
+}
+
+.gfm-markdown-body :deep(td:last-child) {
+  border-right: none;
+}
+
+/* Official Mermaid.js Diagram Container */
+.gfm-markdown-body :deep(.mermaid-block-wrapper) {
+  margin: 18px 0 22px 0;
+  padding: 18px;
+  background-color: #EFE9D8;
+  border: 2.4px solid #3B231C;
+  border-radius: 12px;
+  box-shadow: -5px 6px 0 #6A453B;
+  overflow-x: auto;
+  display: flex;
   justify-content: center;
 }
 
-.md-check-text {
-  font-size: 0.98rem;
-  font-weight: 600;
-  color: #2B1810;
+.gfm-markdown-body :deep(.mermaid-render-target) {
+  width: 100%;
+  display: flex;
+  justify-content: center;
 }
 
-.md-check-text.done {
-  text-decoration: line-through;
-  opacity: 0.75;
+.gfm-markdown-body :deep(.mermaid-render-target svg) {
+  max-width: 100%;
+  height: auto;
 }
 
-.retro-modal-inner {
-  border: 2px solid #3B231C;
-  border-radius: 12px;
-  background-color: #EFE9D8;
+.gfm-markdown-body :deep(.md-mermaid-error) {
+  background-color: #F4EAE4;
+  color: #8A3324;
+  border: 2px solid #8A3324;
+  border-radius: 8px;
+  padding: 12px;
+  font-size: 0.8rem;
+  width: 100%;
+  overflow-x: auto;
 }
 </style>

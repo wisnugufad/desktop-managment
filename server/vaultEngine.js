@@ -430,7 +430,9 @@ export class HybridVaultEngine {
       { id: 'ag-8', title: 'Team Standup', date: '2026-11-18', time: '02:00 PM', category: 'Meeting', color: '#CEAA7A', linked_book_id: 'book-alpha', notes: 'Daily sync.' },
       { id: 'ag-9', title: 'Deadline', date: '2026-11-19', time: '05:00 PM', category: 'Deadline', color: '#1C477F', linked_book_id: 'book-launch-plan', notes: 'Feature freeze for v1.0.' },
       { id: 'ag-10', title: 'Deadline', date: '2026-11-24', time: '06:00 PM', category: 'Deadline', color: '#6A453B', linked_book_id: 'book-roadmap', notes: 'Cross-platform packaging check.' },
-      { id: 'ag-11', title: 'Review', date: '2026-11-26', time: '04:00 PM', category: 'Review', color: '#6A453B', linked_book_id: 'book-ux-audit', notes: 'Final QA review.' }
+      { id: 'ag-11', title: 'Review', date: '2026-11-26', time: '04:00 PM', category: 'Review', color: '#6A453B', linked_book_id: 'book-ux-audit', notes: 'Final QA review.' },
+      { id: 'ag-12', title: 'Sprint Planning', date: '2026-11-30', time: '10:00 AM', category: 'Meeting', color: '#1C477F', linked_book_id: 'book-alpha', notes: 'Plan next milestone & desktop packaging.' },
+      { id: 'ag-13', title: 'Design Review', date: '2026-11-30', time: '02:30 PM', category: 'Design', color: '#CEAA7A', linked_book_id: 'book-design-spec', notes: 'Review Today Agenda tray & responsive bookshelf.' }
     ]
 
     const insertAgenda = this.db.prepare(`
