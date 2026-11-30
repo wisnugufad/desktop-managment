@@ -2,15 +2,67 @@
   "name": "desktop-management",
   "version": "1.0.0",
   "description": "Spatial Retro Desktop Management Workspace (Room Wall, Calendar, Bookshelf) with Hybrid SQLite3 + Markdown Vault Storage",
+  "author": {
+    "name": "wisnugufad",
+    "email": "me@wisnugufad.my.id"
+  },
+  "homepage": "https://github.com/wisnugufad/desktop-managment",
   "private": true,
   "type": "module",
   "main": "electron/main.cjs",
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 5173",
     "build": "vite build",
+    "build:web": "vite build",
+    "start:web": "node server/standaloneServer.js",
     "preview": "vite preview --host 127.0.0.1 --port 5173 --strictPort",
-    "start": "vite preview --host 127.0.0.1 --port 5173 --strictPort",
-    "desktop": "electron ."
+    "start": "node server/standaloneServer.js",
+    "desktop": "npm run build:web && electron .",
+    "build:linux": "npm run build:web && npx electron-builder --linux AppImage deb",
+    "build:win": "npm run build:web && npx electron-builder --win zip dir",
+    "build:win:installer": "npm run build:web && npx electron-builder --win nsis portable",
+    "build:mac": "npm run build:web && npx electron-builder --mac dmg"
+  },
+  "build": {
+    "appId": "com.spatialroom.desktopmanagement",
+    "productName": "DesktopManagement",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "server/**/*",
+      "assets/**/*",
+      "package.json",
+      "!vault-data/**/*",
+      "!.vault-bootstrap.json"
+    ],
+    "linux": {
+      "maintainer": "wisnugufad <me@wisnugufad.my.id>",
+      "icon": "assets/icons",
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "category": "Utility",
+      "synopsis": "Spatial Retro Room Desktop Management Workspace"
+    },
+    "win": {
+      "icon": "assets/icon.ico",
+      "signAndEditExecutable": false,
+      "target": [
+        "zip",
+        "dir"
+      ]
+    },
+    "mac": {
+      "icon": "assets/icon.png",
+      "target": [
+        "dmg"
+      ],
+      "category": "public.app-category.productivity"
+    }
   },
   "dependencies": {
     "@quasar/extras": "^1.17.0",
@@ -21,9 +73,14 @@
     "vue": "^3.5.12"
   },
   "devDependencies": {
-    "@quasar/vite-plugin": "^1.8.0",
-    "@vitejs/plugin-vue": "^5.1.4",
+    "@quasar/vite-plugin": "^1.12.0",
+    "@vitejs/plugin-vue": "^5.2.4",
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0",
     "sass-embedded": "^1.80.0",
-    "vite": "^5.4.10"
+    "vite": "^6.4.1"
+  },
+  "overrides": {
+    "tar": "^7.5.24"
   }
 }

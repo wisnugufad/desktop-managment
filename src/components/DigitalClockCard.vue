@@ -1,9 +1,17 @@
 <template>
   <section class="retro-panel-card digital-clock-card">
     <div class="clock-inner-display">
-      <!-- Left: Digital Time HH:MM:SS -->
-      <div class="clock-time-block">
-        <span class="clock-digits mono-text">{{ clockTime }}</span>
+      <!-- Left: App Logo Badge + Digital Time HH:MM:SS -->
+      <div class="row items-center no-wrap q-gutter-sm">
+        <img
+          src="/icon.png"
+          alt="App Logo"
+          class="clock-app-logo"
+          title="Desktop Management Workspace"
+        />
+        <div class="clock-time-block">
+          <span class="clock-digits mono-text">{{ clockTime }}</span>
+        </div>
       </div>
 
       <!-- Right: Day, Date & Gear-Cog Vault Settings Button -->
@@ -86,6 +94,17 @@ onBeforeUnmount(() => {
 .clock-time-block {
   display: flex;
   align-items: baseline;
+}
+
+.clock-app-logo {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  border: 2px solid #3B231C;
+  box-shadow: 0 2px 0 #6A453B;
+  object-fit: cover;
+  background-color: #F6F2E6;
+  flex-shrink: 0;
 }
 
 .clock-digits {

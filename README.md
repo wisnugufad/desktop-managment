@@ -135,16 +135,49 @@ cd desktop-managment
 # 2. Install dependencies
 npm install
 
-# 3. Build production bundle (fast load)
-npm run build
+# 3. Build Web Production Bundle (outputs to dist/)
+npm run build:web
 
-# 4. Run the local application server (http://127.0.0.1:5173)
-npm run preview
+# 4. Run Standalone Production Web Server (http://127.0.0.1:5173)
+npm run start:web
 ```
 
 For hot-reload development mode:
 ```bash
 npm run dev
+```
+
+---
+
+### 📦 Cross-Platform Build Commands (Web, Linux, Windows, macOS)
+
+> **Note:** Your personal local database (`vault-data/` and `.vault-bootstrap.json`) is automatically excluded from all builds (`!vault-data/**/*`), so you can build and distribute packages at any time without clearing your local data.
+
+#### 1. Build for Web (Standalone Local Server)
+```bash
+npm run build:web
+npm run start:web
+```
+
+#### 2. Build for Linux (`.AppImage` & `.deb` for Pop!_OS / Ubuntu / Debian)
+```bash
+# Install Electron packager once (if building native desktop installers)
+npm install -D electron electron-builder
+
+# Generate Linux .AppImage and .deb in release/
+npm run build:linux
+```
+
+#### 3. Build for Windows (`.exe` Installer & Portable `.exe`)
+```bash
+# Generate Windows NSIS installer & Portable .exe in release/
+npm run build:win
+```
+
+#### 4. Build for macOS (`.dmg`)
+```bash
+# Generate macOS .dmg in release/
+npm run build:mac
 ```
 
 ---
