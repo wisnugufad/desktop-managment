@@ -1,8 +1,35 @@
-const { app, BrowserWindow } = require('electron')
+const { app, BrowserWindow, nativeImage } = require('electron')
+const fs = require('node:fs')
 const path = require('node:path')
 const { pathToFileURL } = require('node:url')
 
+const APP_ID = 'com.spatialroom.desktopmanagement'
+
+if (process.platform === 'win32') {
+  app.setAppUserModelId(APP_ID)
+}
+
 let activeServer = null
+
+function resolveAppIcon() {
+  const iconFileName = process.platform === 'win32' ? 'icon.ico' : 'icon.png'
+  const candidates = [
+    path.join(process.resourcesPath || '', 'app.asar.unpacked', 'assets', iconFileName),
+    path.join(__dirname, '..', 'assets', iconFileName),
+    path.join(process.resourcesPath || '', 'app.asar.unpacked', 'assets', 'icon.png'),
+    path.join(__dirname, '..', 'assets', 'icon.png')
+  ]
+
+  for (const candidate of candidates) {
+    if (candidate && fs.existsSync(candidate)) {
+      const img = nativeImage.createFromPath(candidate)
+      if (!img.isEmpty()) {
+        return { path: candidate, image: img }
+      }
+    }
+  }
+  return { path: path.join(__dirname, '..', 'assets', iconFileName), image: null }
+}
 
 async function bootEmbeddedVaultServer() {
   const serverModulePath = path.join(__dirname, '..', 'server', 'standaloneServer.js')
@@ -19,7 +46,12 @@ async function bootEmbeddedVaultServer() {
 }
 
 async function createWindow() {
-  const iconPath = path.join(__dirname, '..', 'assets', 'icon.png')
+  const resolvedIcon = resolveAppIcon()
+
+  if (process.platform === 'darwin' && app.dock && resolvedIcon.image) {
+    app.dock.setIcon(resolvedIcon.image)
+  }
+
   const win = new BrowserWindow({
     width: 1440,
     height: 900,
@@ -27,13 +59,17 @@ async function createWindow() {
     minHeight: 700,
     autoHideMenuBar: true,
     backgroundColor: '#E9E2CE',
-    icon: iconPath,
+    icon: resolvedIcon.image || resolvedIcon.path,
     title: 'Desktop Management — Spatial Room Workspace',
     webPreferences: {
       nodeIntegration: false,
       contextIsolation: true
     }
   })
+
+  if (resolvedIcon.image && typeof win.setIcon === 'function') {
+    win.setIcon(resolvedIcon.image)
+  }
 
   if (process.env.VITE_DEV_SERVER_URL) {
     win.loadURL(process.env.VITE_DEV_SERVER_URL)

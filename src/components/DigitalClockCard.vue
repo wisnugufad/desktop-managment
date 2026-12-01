@@ -4,7 +4,7 @@
       <!-- Left: App Logo Badge + Digital Time HH:MM:SS -->
       <div class="row items-center no-wrap q-gutter-sm">
         <img
-          src="/icon.png"
+          :src="appLogoUrl"
           alt="App Logo"
           class="clock-app-logo"
           title="Desktop Management Workspace"
@@ -36,6 +36,7 @@
 
 <script setup>
 import { ref, onMounted, onBeforeUnmount } from 'vue'
+import appLogoUrl from '../../assets/icon.png'
 
 defineEmits(['open-settings'])
 

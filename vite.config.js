@@ -1,12 +1,18 @@
+import os from 'node:os'
+import path from 'node:path'
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import { quasar, transformAssetUrls } from '@quasar/vite-plugin'
 import { hybridVaultVitePlugin } from './server/viteVaultPlugin.js'
 
-export default defineConfig({
-  cacheDir: '/tmp/desktop-management-vite-cache',
+export default defineConfig(({ command }) => ({
+  base: './',
+  cacheDir: path.join(os.tmpdir(), 'desktop-management-vite-cache'),
   optimizeDeps: {
     include: ['vue', 'pinia', 'quasar']
+  },
+  build: {
+    chunkSizeWarningLimit: 1600
   },
   server: {
     watch: {
@@ -18,6 +24,6 @@ export default defineConfig({
       template: { transformAssetUrls }
     }),
     quasar(),
-    hybridVaultVitePlugin()
+    ...(command === 'serve' ? [hybridVaultVitePlugin()] : [])
   ]
-})
+}))

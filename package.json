@@ -1,6 +1,6 @@
 {
   "name": "desktop-management",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Spatial Retro Desktop Management Workspace (Room Wall, Calendar, Bookshelf) with Hybrid SQLite3 + Markdown Vault Storage",
   "author": {
     "name": "wisnugufad",
@@ -26,9 +26,15 @@
   "build": {
     "appId": "com.spatialroom.desktopmanagement",
     "productName": "DesktopManagement",
+    "icon": "assets/icon.png",
     "directories": {
       "output": "release"
     },
+    "asarUnpack": [
+      "assets/icon.ico",
+      "assets/icon.png",
+      "assets/icons/**/*"
+    ],
     "files": [
       "dist/**/*",
       "electron/**/*",
@@ -41,6 +47,12 @@
     "linux": {
       "maintainer": "wisnugufad <me@wisnugufad.my.id>",
       "icon": "assets/icons",
+      "desktop": {
+        "entry": {
+          "Name": "Desktop Management",
+          "StartupWMClass": "DesktopManagement"
+        }
+      },
       "target": [
         "AppImage",
         "deb"
@@ -50,7 +62,7 @@
     },
     "win": {
       "icon": "assets/icon.ico",
-      "signAndEditExecutable": false,
+      "signAndEditExecutable": true,
       "target": [
         "nsis",
         "portable",
@@ -64,7 +76,9 @@
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "deleteAppDataOnUninstall": true,
+      "installerIcon": "assets/icon.ico",
       "uninstallerIcon": "assets/icon.ico",
+      "installerHeaderIcon": "assets/icon.ico",
       "shortcutName": "Desktop Management"
     },
     "mac": {
@@ -89,7 +103,7 @@
     "electron": "^45.5.0",
     "electron-builder": "^26.18.0",
     "sass-embedded": "^1.80.0",
-    "vite": "^6.4.1"
+    "vite": "^6.4.6"
   },
   "overrides": {
     "tar": "^7.5.24"
